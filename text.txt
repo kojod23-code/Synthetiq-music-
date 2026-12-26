@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Synthetiq — Synth Music Player</title>
+<style>
+  body { background:#111; color:#0f0; font-family:monospace; text-align:center; padding:40px; }
+  h1 { color:#0ff; }
+  button { background:#0f0; border:none; padding:12px 24px; margin:6px;
+           font-family:monospace; font-size:16px; cursor:pointer; border-radius:6px; }
+  button:hover { background:#0ff; }
+  input, select { padding:10px; font-size:16px; background:#222; color:#0f0;
+                  border:1px solid #0f0; border-radius:6px; }
+  #status { margin-top:20px; color:#fff; min-height:24px; }
+</style>
+</head>
+<body>
+<h1>SYNTHETIQ 🎹</h1>
+<p>Generated synth music — right in your browser</p>
+
+<p>
+  Wave:
+  <select id="wave">
+    <option value="sawtooth">Saw</option>
+    <option value="square">Square</option>
+    <option value="sine">Sine</option>
+    <option value="triangle">Triangle</option>
+  </select>
+  &nbsp; Tempo: <input id="bpm" type="number" value="120" style="width:70px">
+</p>
+
+<button onclick="play()">▶ PLAY SYNTH MUSIC</button>
+<button onclick="stop()">■ STOP</button>
+
+<div id="status"></div>
+<canvas id="viz" width="600" height="120" style="margin-top:30px; border:1px solid #0f0;"></canvas>
+
+<script>
+let ctx, playing = false, timer, step = 0;
+const viz = document.getElementById('viz').getContext('2d');
+
+const SCALES = {
+  minor:     [0,2,3,5,7,8,10],
+  major:     [0,2,4,5,7,9,11],
+  pentatonic:[0,2,4,7,9],
+};
+
+function mtof(m){ return 440 * Math.pow(2,(m-69)/12); }
+function note(name){ // 'A4' -> midi
+  const names={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+  return 12*(parseInt(name.slice(-1))+1)+names[name.slice(0,-1)];
+}
+
+function play(){
+  if(playing) return;
+  ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+  playing = true;
+  document.getElementById('status').textContent = "▶ Playing... click STOP to end";
+  const bpm = +document.getElementById('bpm').value || 120;
+  const wave = document.getElementById('wave').value;
+  const scale = SCALES.minor.map(i => note('A3')+i)
+      .concat(SCALES.minor.map(i => note('A4')+i));
+  const bass = scale;
+  timer = setInterval(()=>{
+    if(!playing) return;
+    // melody note (random but musical)
+    const m = scale[Math.floor(Math.random()*scale.length)];
+    beep(mtof(m), (60/bpm/2)*0.9, wave, 0.25);
+    // bass every 2 steps
+    if(step % 2 === 0){
+      const b = bass[[0,0,3,4,0,5,3,2][step%8]];
+      beep(mtof(b-12), (60/bpm)*0.9, 's
